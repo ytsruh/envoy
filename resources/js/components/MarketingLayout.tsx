@@ -19,7 +19,7 @@ export default function MarketingLayout({ children }: { children: ReactNode }) {
             <header className="flex items-center gap-2 border-b px-4 py-2.5">
                 <Button variant="ghost" render={<Link href={user ? '/projects' : '/'} />}>
                     <LockIcon data-icon="inline-start" />
-                    Envoy
+                    Envy
                 </Button>
                 <div className="ml-auto flex items-center gap-1">
                     {user ? (
@@ -47,7 +47,7 @@ export default function MarketingLayout({ children }: { children: ReactNode }) {
             <footer>
                 <Separator />
                 <p className="px-4 py-4 text-center text-xs text-muted-foreground">
-                    Envoy — Environment variables, organized.
+                    Envy — Environment variables, organized.
                 </p>
             </footer>
         </div>

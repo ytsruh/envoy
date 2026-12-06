@@ -5,5 +5,6 @@
 /public/hot
 /bootstrap/ssr
 .env
+/storage/*.sqlite*
 /storage/framework/air
 /storage/framework/air-queue

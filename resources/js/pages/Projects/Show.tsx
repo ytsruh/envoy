@@ -1,6 +1,48 @@
 import { Form, Link, router } from '@inertiajs/react';
-import { useState } from 'react';
-import Layout from '../../components/Layout';
+import { useEffect, useState } from 'react';
+import {
+    DownloadIcon,
+    EyeIcon,
+    EyeOffIcon,
+    PencilIcon,
+    PlusIcon,
+    SettingsIcon,
+    Trash2Icon,
+    UploadIcon,
+} from 'lucide-react';
+import AppLayout from '../../components/AppLayout';
+import {
+    AlertDialog,
+    AlertDialogAction,
+    AlertDialogCancel,
+    AlertDialogContent,
+    AlertDialogDescription,
+    AlertDialogFooter,
+    AlertDialogHeader,
+    AlertDialogTitle,
+    AlertDialogTrigger,
+} from '@/components/ui/alert-dialog';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
+import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogHeader,
+    DialogTitle,
+    DialogTrigger,
+} from '@/components/ui/dialog';
+import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from '@/components/ui/empty';
+import { Field, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field';
+import { Input } from '@/components/ui/input';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { Separator } from '@/components/ui/separator';
+import { Spinner } from '@/components/ui/spinner';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Textarea } from '@/components/ui/textarea';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 
 type Project = { id: number; name: string; description: string | null };
 type Environment = { id: number; name: string; description: string | null };
@@ -23,231 +65,430 @@ export default function Show({
 }) {
     const [revealed, setRevealed] = useState<Record<number, boolean>>({});
     const [editingId, setEditingId] = useState<number | null>(null);
+    const [settingsOpen, setSettingsOpen] = useState(false);
+
+    // Reset per-environment UI state when switching environments, so dialogs
+    // and inline editing never leak from one environment into the next.
+    useEffect(() => {
+        setSettingsOpen(false);
+        setEditingId(null);
+        setRevealed({});
+    }, [environment?.id]);
 
     function toggleReveal(id: number) {
         setRevealed((prev) => ({ ...prev, [id]: !prev[id] }));
     }
 
     return (
-        <Layout>
-            <div className="mb-4 flex items-start justify-between gap-4">
+        <AppLayout>
+            <div className="flex items-start justify-between gap-4">
                 <div>
-                    <h1 className="text-2xl font-semibold">{project.name}</h1>
-                    {project.description && <p className="text-sm text-gray-500">{project.description}</p>}
+                    <h1 className="font-heading text-xl font-medium">{project.name}</h1>
+                    {project.description && (
+                        <p className="text-sm text-muted-foreground">{project.description}</p>
+                    )}
                 </div>
                 <div className="flex gap-2">
                     {canManage && (
-                        <Link
-                            href={`/projects/${project.id}/edit`}
-                            className="rounded-md border border-gray-300 px-3 py-1.5 text-sm"
-                        >
+                        <Button variant="outline" render={<Link href={`/projects/${project.id}/edit`} />}>
+                            <SettingsIcon data-icon="inline-start" />
                             Settings
-                        </Link>
+                        </Button>
                     )}
                 </div>
             </div>
 
-            <div className="mb-4 flex flex-wrap items-center gap-2">
-                {environments.map((env) => (
-                    <Link
-                        key={env.id}
-                        href={`/projects/${project.id}?environment=${env.id}`}
-                        className={`rounded-md border px-3 py-1.5 text-sm ${
-                            environment?.id === env.id
-                                ? 'border-gray-900 bg-gray-900 text-white'
-                                : 'border-gray-300 bg-white'
-                        }`}
+            <div className="flex flex-wrap items-center gap-2">
+                {environments.length > 0 && (
+                    <Tabs
+                        value={environment ? String(environment.id) : ''}
+                        onValueChange={(value) => {
+                            router.visit(`/projects/${project.id}?environment=${value}`);
+                        }}
                     >
-                        {env.name}
-                    </Link>
-                ))}
+                        <TabsList>
+                            {environments.map((env) => (
+                                <TabsTrigger key={env.id} value={String(env.id)}>
+                                    {env.name}
+                                </TabsTrigger>
+                            ))}
+                        </TabsList>
+                    </Tabs>
+                )}
                 {canEdit && (
-                    <details className="relative">
-                        <summary className="cursor-pointer rounded-md border border-dashed border-gray-300 px-3 py-1.5 text-sm text-gray-600">
-                            + Environment
-                        </summary>
-                        <Form
-                            action={`/projects/${project.id}/environments`}
-                            method="post"
-                            className="absolute z-10 mt-2 w-64 rounded-md border border-gray-200 bg-white p-3 shadow"
-                        >
-                            {({ errors, processing }) => (
-                                <div className="space-y-2">
-                                    <input
-                                        type="text"
-                                        name="name"
-                                        required
-                                        placeholder="e.g. production"
-                                        className="w-full rounded-md border border-gray-300 px-2 py-1 text-sm"
-                                    />
-                                    {errors.name && <p className="text-xs text-red-600">{errors.name}</p>}
-                                    <button
-                                        type="submit"
-                                        disabled={processing}
-                                        className="rounded-md bg-gray-900 px-2 py-1 text-xs text-white"
-                                    >
-                                        Create
-                                    </button>
-                                </div>
-                            )}
-                        </Form>
-                    </details>
+                    <Popover>
+                        <PopoverTrigger
+                            render={
+                                <Button variant="outline">
+                                    <PlusIcon data-icon="inline-start" />
+                                    Environment
+                                </Button>
+                            }
+                        />
+                        <PopoverContent align="start">
+                            <Form action={`/projects/${project.id}/environments`} method="post">
+                                {({ errors, processing }) => (
+                                    <FieldGroup>
+                                        <Field data-invalid={!!errors.name}>
+                                            <FieldLabel htmlFor="env-name">Name</FieldLabel>
+                                            <Input
+                                                id="env-name"
+                                                type="text"
+                                                name="name"
+                                                required
+                                                placeholder="e.g. production"
+                                                aria-invalid={!!errors.name}
+                                            />
+                                            {errors.name && <FieldError>{errors.name}</FieldError>}
+                                        </Field>
+                                        <Button type="submit" size="sm" disabled={processing}>
+                                            {processing && <Spinner data-icon="inline-start" />}
+                                            Create
+                                        </Button>
+                                    </FieldGroup>
+                                )}
+                            </Form>
+                        </PopoverContent>
+                    </Popover>
                 )}
             </div>
 
-            {!environment && <p className="text-sm text-gray-500">Create an environment to start adding variables.</p>}
+            {!environment && (
+                <Empty>
+                    <EmptyHeader>
+                        <EmptyTitle>No environment yet</EmptyTitle>
+                        <EmptyDescription>
+                            Create an environment to start adding variables.
+                        </EmptyDescription>
+                    </EmptyHeader>
+                </Empty>
+            )}
 
             {environment && (
-                <div className="rounded-lg border border-gray-200 bg-white">
-                    <div className="flex items-center justify-between border-b border-gray-200 px-4 py-3">
-                        <h2 className="font-medium">
-                            {environment.name}
-                            <span className="ml-2 text-sm font-normal text-gray-400">{variables.length} variables</span>
-                        </h2>
-                        <div className="flex gap-2">
-                            <a
-                                href={`/environments/${environment.id}/download`}
-                                className="rounded-md border border-gray-300 px-3 py-1.5 text-sm"
-                            >
-                                Download .env
-                            </a>
-                            {canEdit && (
-                                <Link
-                                    href={`/environments/${environment.id}/import`}
-                                    className="rounded-md border border-gray-300 px-3 py-1.5 text-sm"
-                                >
-                                    Import
-                                </Link>
-                            )}
-                        </div>
-                    </div>
-
-                    <table className="w-full text-sm">
-                        <thead>
-                            <tr className="text-left text-gray-500">
-                                <th className="px-4 py-2 font-medium">Key</th>
-                                <th className="px-4 py-2 font-medium">Value</th>
-                                <th className="px-4 py-2 font-medium">Actions</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {variables.map((v) => (
-                                <tr key={v.id} className="border-t border-gray-100">
-                                    <td className="px-4 py-2 font-mono">{v.key}</td>
-                                    <td className="px-4 py-2 font-mono">
-                                        {editingId === v.id ? (
-                                            <Form action={`/variables/${v.id}`} method="put">
-                                                {() => (
-                                                    <span className="flex gap-2">
-                                                        <input type="hidden" name="key" value={v.key} />
-                                                        <input
-                                                            type="text"
-                                                            name="value"
-                                                            defaultValue={v.value}
-                                                            required
-                                                            className="w-64 rounded-md border border-gray-300 px-2 py-1 font-mono text-sm"
+                <Card>
+                    <CardHeader>
+                        <div className="flex items-center justify-between gap-4">
+                            <div className="flex items-center gap-2">
+                                <CardTitle>{environment.name}</CardTitle>
+                                <Badge variant="secondary">
+                                    {variables.length} {variables.length === 1 ? 'variable' : 'variables'}
+                                </Badge>
+                            </div>
+                            <div className="flex gap-2">
+                                <Button variant="outline" size="sm" render={<a href={`/environments/${environment.id}/download`} />}>
+                                    <DownloadIcon data-icon="inline-start" />
+                                    Download .env
+                                </Button>
+                                {canEdit && (
+                                    <>
+                                        <Button
+                                            variant="outline"
+                                            size="sm"
+                                            render={<Link href={`/environments/${environment.id}/import`} />}
+                                        >
+                                            <UploadIcon data-icon="inline-start" />
+                                            Import
+                                        </Button>
+                                        <Dialog open={settingsOpen} onOpenChange={setSettingsOpen}>
+                                            <Tooltip>
+                                                <TooltipTrigger
+                                                    render={
+                                                        <DialogTrigger
+                                                            render={
+                                                                <Button
+                                                                    variant="outline"
+                                                                    size="icon-sm"
+                                                                    aria-label="Environment settings"
+                                                                />
+                                                            }
                                                         />
-                                                        <button type="submit" className="text-gray-900 underline">
-                                                            Save
-                                                        </button>
-                                                        <button
-                                                            type="button"
-                                                            onClick={() => setEditingId(null)}
-                                                            className="text-gray-500 underline"
-                                                        >
-                                                            Cancel
-                                                        </button>
-                                                    </span>
-                                                )}
-                                            </Form>
-                                        ) : revealed[v.id] ? (
-                                            <span className="break-all">{v.value}</span>
-                                        ) : (
-                                            <span className="text-gray-400">••••••••</span>
-                                        )}
-                                    </td>
-                                    <td className="px-4 py-2">
-                                        <span className="flex gap-2">
-                                            <button
-                                                type="button"
-                                                onClick={() => toggleReveal(v.id)}
-                                                className="text-gray-600 underline"
-                                            >
-                                                {revealed[v.id] ? 'Hide' : 'Reveal'}
-                                            </button>
-                                            {canEdit && editingId !== v.id && (
-                                                <button
-                                                    type="button"
-                                                    onClick={() => setEditingId(v.id)}
-                                                    className="text-gray-600 underline"
+                                                    }
                                                 >
-                                                    Edit
-                                                </button>
-                                            )}
-                                            {canEdit && (
-                                                <button
-                                                    type="button"
-                                                    onClick={() => {
-                                                        if (confirm(`Delete ${v.key}?`)) {
-                                                            router.delete(`/variables/${v.id}`);
+                                                    <SettingsIcon />
+                                                </TooltipTrigger>
+                                                <TooltipContent>Environment settings</TooltipContent>
+                                            </Tooltip>
+                                            <DialogContent>
+                                                <DialogHeader>
+                                                    <DialogTitle>Environment settings</DialogTitle>
+                                                    <DialogDescription>
+                                                        Rename {environment.name} or delete it.
+                                                    </DialogDescription>
+                                                </DialogHeader>
+                                                <Form action={`/environments/${environment.id}`} method="put">
+                                                    {({ errors, processing }) => (
+                                                        <FieldGroup>
+                                                            <Field data-invalid={!!errors.name}>
+                                                                <FieldLabel htmlFor="environment-name">
+                                                                    Name
+                                                                </FieldLabel>
+                                                                <Input
+                                                                    id="environment-name"
+                                                                    type="text"
+                                                                    name="name"
+                                                                    required
+                                                                    defaultValue={environment.name}
+                                                                    aria-invalid={!!errors.name}
+                                                                />
+                                                                {errors.name && (
+                                                                    <FieldError>{errors.name}</FieldError>
+                                                                )}
+                                                            </Field>
+                                                            <Field data-invalid={!!errors.description}>
+                                                                <FieldLabel htmlFor="environment-description">
+                                                                    Description
+                                                                </FieldLabel>
+                                                                <Textarea
+                                                                    id="environment-description"
+                                                                    name="description"
+                                                                    rows={2}
+                                                                    defaultValue={environment.description ?? ''}
+                                                                    aria-invalid={!!errors.description}
+                                                                />
+                                                                {errors.description && (
+                                                                    <FieldError>{errors.description}</FieldError>
+                                                                )}
+                                                            </Field>
+                                                            <Button type="submit" disabled={processing}>
+                                                                {processing && (
+                                                                    <Spinner data-icon="inline-start" />
+                                                                )}
+                                                                Save
+                                                            </Button>
+                                                        </FieldGroup>
+                                                    )}
+                                                </Form>
+                                                <Separator />
+                                                <AlertDialog>
+                                                    <AlertDialogTrigger
+                                                        render={
+                                                            <Button variant="destructive" size="sm" />
                                                         }
-                                                    }}
-                                                    className="text-red-600 underline"
-                                                >
-                                                    Delete
-                                                </button>
-                                            )}
-                                        </span>
-                                    </td>
-                                </tr>
-                            ))}
-                        </tbody>
-                    </table>
-                    {variables.length === 0 && <p className="px-4 py-6 text-sm text-gray-400">No variables yet.</p>}
+                                                    >
+                                                        <Trash2Icon data-icon="inline-start" />
+                                                        Delete environment
+                                                    </AlertDialogTrigger>
+                                                    <AlertDialogContent size="sm">
+                                                        <AlertDialogHeader>
+                                                            <AlertDialogTitle>
+                                                                Delete {environment.name}?
+                                                            </AlertDialogTitle>
+                                                            <AlertDialogDescription>
+                                                                This will permanently remove the environment
+                                                                and all of its variables.
+                                                            </AlertDialogDescription>
+                                                        </AlertDialogHeader>
+                                                        <AlertDialogFooter>
+                                                            <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                                            <AlertDialogAction
+                                                                variant="destructive"
+                                                                onClick={() => {
+                                                                    setSettingsOpen(false);
+                                                                    router.delete(
+                                                                        `/environments/${environment.id}`,
+                                                                    );
+                                                                }}
+                                                            >
+                                                                Delete
+                                                            </AlertDialogAction>
+                                                        </AlertDialogFooter>
+                                                    </AlertDialogContent>
+                                                </AlertDialog>
+                                            </DialogContent>
+                                        </Dialog>
+                                    </>
+                                )}
+                            </div>
+                        </div>
+                        {environment.description && <CardDescription>{environment.description}</CardDescription>}
+                    </CardHeader>
+                    <CardContent className="px-0">
+                        {variables.length === 0 ? (
+                            <Empty>
+                                <EmptyHeader>
+                                    <EmptyTitle>No variables yet</EmptyTitle>
+                                    <EmptyDescription>Add your first variable below.</EmptyDescription>
+                                </EmptyHeader>
+                            </Empty>
+                        ) : (
+                            <TooltipProvider>
+                                <Table>
+                                    <TableHeader>
+                                        <TableRow>
+                                            <TableHead>Key</TableHead>
+                                            <TableHead>Value</TableHead>
+                                            <TableHead>Actions</TableHead>
+                                        </TableRow>
+                                    </TableHeader>
+                                    <TableBody>
+                                        {variables.map((v) => (
+                                            <TableRow key={v.id}>
+                                                <TableCell className="font-mono">{v.key}</TableCell>
+                                                <TableCell className="font-mono">
+                                                    {editingId === v.id ? (
+                                                        <Form action={`/variables/${v.id}`} method="put">
+                                                            {() => (
+                                                                <span className="flex items-center gap-2">
+                                                                    <input type="hidden" name="key" value={v.key} />
+                                                                    <Input
+                                                                        type="text"
+                                                                        name="value"
+                                                                        defaultValue={v.value}
+                                                                        required
+                                                                        className="w-64 font-mono"
+                                                                    />
+                                                                    <Button type="submit" size="sm">
+                                                                        Save
+                                                                    </Button>
+                                                                    <Button
+                                                                        type="button"
+                                                                        variant="ghost"
+                                                                        size="sm"
+                                                                        onClick={() => setEditingId(null)}
+                                                                    >
+                                                                        Cancel
+                                                                    </Button>
+                                                                </span>
+                                                            )}
+                                                        </Form>
+                                                    ) : revealed[v.id] ? (
+                                                        <span className="break-all">{v.value}</span>
+                                                    ) : (
+                                                        <span className="text-muted-foreground">••••••••</span>
+                                                    )}
+                                                </TableCell>
+                                                <TableCell>
+                                                    <span className="flex items-center gap-1">
+                                                        <Tooltip>
+                                                            <TooltipTrigger
+                                                                render={
+                                                                    <Button
+                                                                        type="button"
+                                                                        variant="ghost"
+                                                                        size="sm"
+                                                                        onClick={() => toggleReveal(v.id)}
+                                                                    />
+                                                                }
+                                                            >
+                                                                {revealed[v.id] ? (
+                                                                    <EyeOffIcon data-icon="inline-start" />
+                                                                ) : (
+                                                                    <EyeIcon data-icon="inline-start" />
+                                                                )}
+                                                                {revealed[v.id] ? 'Hide' : 'Reveal'}
+                                                            </TooltipTrigger>
+                                                            <TooltipContent>
+                                                                {revealed[v.id] ? 'Hide value' : 'Reveal value'}
+                                                            </TooltipContent>
+                                                        </Tooltip>
+                                                        {canEdit && editingId !== v.id && (
+                                                            <Tooltip>
+                                                                <TooltipTrigger
+                                                                    render={
+                                                                        <Button
+                                                                            type="button"
+                                                                            variant="ghost"
+                                                                            size="sm"
+                                                                            onClick={() => setEditingId(v.id)}
+                                                                        />
+                                                                    }
+                                                                >
+                                                                    <PencilIcon data-icon="inline-start" />
+                                                                    Edit
+                                                                </TooltipTrigger>
+                                                                <TooltipContent>Edit value</TooltipContent>
+                                                            </Tooltip>
+                                                        )}
+                                                        {canEdit && (
+                                                            <AlertDialog>
+                                                                <AlertDialogTrigger
+                                                                    render={
+                                                                        <Button
+                                                                            type="button"
+                                                                            variant="destructive"
+                                                                            size="sm"
+                                                                        />
+                                                                    }
+                                                                >
+                                                                    <Trash2Icon data-icon="inline-start" />
+                                                                    Delete
+                                                                </AlertDialogTrigger>
+                                                                <AlertDialogContent size="sm">
+                                                                    <AlertDialogHeader>
+                                                                        <AlertDialogTitle>
+                                                                            Delete {v.key}?
+                                                                        </AlertDialogTitle>
+                                                                        <AlertDialogDescription>
+                                                                            This will permanently remove this variable
+                                                                            from {environment.name}.
+                                                                        </AlertDialogDescription>
+                                                                    </AlertDialogHeader>
+                                                                    <AlertDialogFooter>
+                                                                        <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                                                        <AlertDialogAction
+                                                                            variant="destructive"
+                                                                            onClick={() =>
+                                                                                router.delete(`/variables/${v.id}`)
+                                                                            }
+                                                                        >
+                                                                            Delete
+                                                                        </AlertDialogAction>
+                                                                    </AlertDialogFooter>
+                                                                </AlertDialogContent>
+                                                            </AlertDialog>
+                                                        )}
+                                                    </span>
+                                                </TableCell>
+                                            </TableRow>
+                                        ))}
+                                    </TableBody>
+                                </Table>
+                            </TooltipProvider>
+                        )}
+                    </CardContent>
 
                     {canEdit && (
-                        <div className="border-t border-gray-200 px-4 py-3">
+                        <CardFooter className="border-t pt-4">
                             <Form
                                 action={`/environments/${environment.id}/variables`}
                                 method="post"
-                                className="flex flex-wrap items-end gap-2"
+                                className="w-full"
                             >
                                 {({ errors, processing }) => (
-                                    <>
-                                        <div>
-                                            <input
+                                    <div className="flex flex-wrap items-start gap-2">
+                                        <Field data-invalid={!!errors.key} className="w-48">
+                                            <Input
                                                 type="text"
                                                 name="key"
                                                 required
                                                 placeholder="KEY"
-                                                className="w-48 rounded-md border border-gray-300 px-2 py-1 font-mono text-sm"
+                                                aria-invalid={!!errors.key}
+                                                className="font-mono"
                                             />
-                                            {errors.key && <p className="text-xs text-red-600">{errors.key}</p>}
-                                        </div>
-                                        <div>
-                                            <input
+                                            {errors.key && <FieldError>{errors.key}</FieldError>}
+                                        </Field>
+                                        <Field data-invalid={!!errors.value} className="w-64">
+                                            <Input
                                                 type="text"
                                                 name="value"
                                                 required
                                                 placeholder="value"
-                                                className="w-64 rounded-md border border-gray-300 px-2 py-1 font-mono text-sm"
+                                                aria-invalid={!!errors.value}
+                                                className="font-mono"
                                             />
-                                            {errors.value && <p className="text-xs text-red-600">{errors.value}</p>}
-                                        </div>
-                                        <button
-                                            type="submit"
-                                            disabled={processing}
-                                            className="rounded-md bg-gray-900 px-3 py-1.5 text-sm text-white"
-                                        >
+                                            {errors.value && <FieldError>{errors.value}</FieldError>}
+                                        </Field>
+                                        <Button type="submit" disabled={processing}>
+                                            {processing && <Spinner data-icon="inline-start" />}
                                             Add variable
-                                        </button>
-                                    </>
+                                        </Button>
+                                    </div>
                                 )}
                             </Form>
-                        </div>
+                        </CardFooter>
                     )}
-                </div>
+                </Card>
             )}
-        </Layout>
+        </AppLayout>
     );
 }

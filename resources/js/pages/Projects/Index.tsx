@@ -1,43 +1,90 @@
 import { Link } from '@inertiajs/react';
-import Layout from '../../components/Layout';
+import { FolderKanbanIcon, PlusIcon } from 'lucide-react';
+import AppLayout from '../../components/AppLayout';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty';
+import { Item, ItemContent, ItemDescription, ItemGroup, ItemTitle } from '@/components/ui/item';
 
 type Account = { id: number; name: string; slug: string };
 type Project = { id: number; account_id: number; name: string; description: string | null };
 
 export default function Index({ accounts, projects }: { accounts: Account[]; projects: Project[] }) {
     return (
-        <Layout>
-            <div className="mb-6 flex items-center justify-between">
-                <h1 className="text-2xl font-semibold">Projects</h1>
-                <Link href="/projects/create" className="rounded-md bg-gray-900 px-3 py-1.5 text-sm text-white">
+        <AppLayout>
+            <div className="flex items-center justify-between gap-4">
+                <div>
+                    <h1 className="font-heading text-xl font-medium">Projects</h1>
+                    <p className="text-sm text-muted-foreground">All projects across your accounts.</p>
+                </div>
+                <Button render={<Link href="/projects/create" />}>
+                    <PlusIcon data-icon="inline-start" />
                     New project
-                </Link>
+                </Button>
             </div>
-            {accounts.map((account) => (
-                <section key={account.id} className="mb-8">
-                    <h2 className="mb-2 text-sm font-semibold uppercase tracking-wide text-gray-500">{account.name}</h2>
-                    <div className="grid gap-3">
-                        {projects
-                            .filter((p) => p.account_id === account.id)
-                            .map((project) => (
-                                <Link
-                                    key={project.id}
-                                    href={`/projects/${project.id}`}
-                                    className="rounded-lg border border-gray-200 bg-white p-4 hover:bg-gray-50"
-                                >
-                                    <div className="font-medium">{project.name}</div>
-                                    {project.description && (
-                                        <div className="text-sm text-gray-500">{project.description}</div>
-                                    )}
-                                </Link>
-                            ))}
-                        {projects.filter((p) => p.account_id === account.id).length === 0 && (
-                            <p className="text-sm text-gray-400">No projects yet.</p>
-                        )}
-                    </div>
-                </section>
-            ))}
-            {accounts.length === 0 && <p className="text-sm text-gray-500">You don't belong to any accounts yet.</p>}
-        </Layout>
+
+            {accounts.length === 0 && (
+                <Empty>
+                    <EmptyHeader>
+                        <EmptyMedia variant="icon">
+                            <FolderKanbanIcon />
+                        </EmptyMedia>
+                        <EmptyTitle>No accounts yet</EmptyTitle>
+                        <EmptyDescription>You don&apos;t belong to any accounts yet.</EmptyDescription>
+                    </EmptyHeader>
+                </Empty>
+            )}
+
+            <div className="flex flex-col gap-6">
+                {accounts.map((account) => {
+                    const accountProjects = projects.filter((p) => p.account_id === account.id);
+                    return (
+                        <Card key={account.id}>
+                            <CardHeader>
+                                <CardTitle>{account.name}</CardTitle>
+                                <CardDescription>
+                                    {accountProjects.length} {accountProjects.length === 1 ? 'project' : 'projects'}
+                                </CardDescription>
+                            </CardHeader>
+                            <CardContent>
+                                {accountProjects.length === 0 ? (
+                                    <Empty>
+                                        <EmptyHeader>
+                                            <EmptyTitle>No projects yet</EmptyTitle>
+                                            <EmptyDescription>
+                                                Create your first project under {account.name}.
+                                            </EmptyDescription>
+                                        </EmptyHeader>
+                                        <EmptyContent>
+                                            <Button
+                                                variant="outline"
+                                                size="sm"
+                                                render={<Link href="/projects/create" />}
+                                            >
+                                                <PlusIcon data-icon="inline-start" />
+                                                New project
+                                            </Button>
+                                        </EmptyContent>
+                                    </Empty>
+                                ) : (
+                                    <ItemGroup>
+                                        {accountProjects.map((project) => (
+                                            <Item key={project.id} variant="outline" render={<Link href={`/projects/${project.id}`} />}>
+                                                <ItemContent>
+                                                    <ItemTitle>{project.name}</ItemTitle>
+                                                    {project.description && (
+                                                        <ItemDescription>{project.description}</ItemDescription>
+                                                    )}
+                                                </ItemContent>
+                                            </Item>
+                                        ))}
+                                    </ItemGroup>
+                                )}
+                            </CardContent>
+                        </Card>
+                    );
+                })}
+            </div>
+        </AppLayout>
     );
 }

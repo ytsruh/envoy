@@ -1,71 +1,74 @@
 import { Form, Link } from '@inertiajs/react';
-import Layout from '../../components/Layout';
+import AppLayout from '../../components/AppLayout';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Field, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field';
+import { Input } from '@/components/ui/input';
+import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
+import { Spinner } from '@/components/ui/spinner';
+import { Textarea } from '@/components/ui/textarea';
 
 type Account = { id: number; name: string };
 
 export default function Create({ accounts }: { accounts: Account[] }) {
     return (
-        <Layout>
-            <div className="mx-auto max-w-lg rounded-lg border border-gray-200 bg-white p-6">
-                <h1 className="mb-4 text-xl font-semibold">New project</h1>
-                <Form action="/projects" method="post">
-                    {({ errors, processing }) => (
-                        <div className="space-y-4">
-                            <div>
-                                <label className="mb-1 block text-sm font-medium">Account</label>
-                                <select
-                                    name="account_id"
-                                    required
-                                    className="w-full rounded-md border border-gray-300 px-3 py-1.5 text-sm"
-                                >
-                                    {accounts.map((a) => (
-                                        <option key={a.id} value={a.id}>
-                                            {a.name}
-                                        </option>
-                                    ))}
-                                </select>
-                                {errors.account_id && <p className="mt-1 text-sm text-red-600">{errors.account_id}</p>}
-                            </div>
-                            <div>
-                                <label className="mb-1 block text-sm font-medium">Name</label>
-                                <input
-                                    type="text"
-                                    name="name"
-                                    required
-                                    className="w-full rounded-md border border-gray-300 px-3 py-1.5 text-sm"
-                                />
-                                {errors.name && <p className="mt-1 text-sm text-red-600">{errors.name}</p>}
-                            </div>
-                            <div>
-                                <label className="mb-1 block text-sm font-medium">Description</label>
-                                <textarea
-                                    name="description"
-                                    rows={3}
-                                    className="w-full rounded-md border border-gray-300 px-3 py-1.5 text-sm"
-                                />
-                                {errors.description && (
-                                    <p className="mt-1 text-sm text-red-600">{errors.description}</p>
-                                )}
-                            </div>
-                            <div className="flex gap-2">
-                                <button
-                                    type="submit"
-                                    disabled={processing}
-                                    className="rounded-md bg-gray-900 px-3 py-1.5 text-sm text-white"
-                                >
-                                    Create
-                                </button>
-                                <Link
-                                    href="/projects"
-                                    className="rounded-md border border-gray-300 px-3 py-1.5 text-sm"
-                                >
-                                    Cancel
-                                </Link>
-                            </div>
-                        </div>
-                    )}
-                </Form>
+        <AppLayout>
+            <div className="mx-auto w-full max-w-lg">
+                <Card>
+                    <CardHeader>
+                        <CardTitle>New project</CardTitle>
+                        <CardDescription>Create a project under one of your accounts.</CardDescription>
+                    </CardHeader>
+                    <CardContent>
+                        <Form action="/projects" method="post">
+                            {({ errors, processing }) => (
+                                <FieldGroup>
+                                    <Field data-invalid={!!errors.account_id}>
+                                        <FieldLabel htmlFor="account_id">Account</FieldLabel>
+                                        <NativeSelect
+                                            id="account_id"
+                                            name="account_id"
+                                            required
+                                            aria-invalid={!!errors.account_id}
+                                        >
+                                            {accounts.map((a) => (
+                                                <NativeSelectOption key={a.id} value={String(a.id)}>
+                                                    {a.name}
+                                                </NativeSelectOption>
+                                            ))}
+                                        </NativeSelect>
+                                        {errors.account_id && <FieldError>{errors.account_id}</FieldError>}
+                                    </Field>
+                                    <Field data-invalid={!!errors.name}>
+                                        <FieldLabel htmlFor="name">Name</FieldLabel>
+                                        <Input id="name" type="text" name="name" required aria-invalid={!!errors.name} />
+                                        {errors.name && <FieldError>{errors.name}</FieldError>}
+                                    </Field>
+                                    <Field data-invalid={!!errors.description}>
+                                        <FieldLabel htmlFor="description">Description</FieldLabel>
+                                        <Textarea
+                                            id="description"
+                                            name="description"
+                                            rows={3}
+                                            aria-invalid={!!errors.description}
+                                        />
+                                        {errors.description && <FieldError>{errors.description}</FieldError>}
+                                    </Field>
+                                    <div className="flex gap-2">
+                                        <Button type="submit" disabled={processing}>
+                                            {processing && <Spinner data-icon="inline-start" />}
+                                            Create
+                                        </Button>
+                                        <Button variant="outline" render={<Link href="/projects" />}>
+                                            Cancel
+                                        </Button>
+                                    </div>
+                                </FieldGroup>
+                            )}
+                        </Form>
+                    </CardContent>
+                </Card>
             </div>
-        </Layout>
+        </AppLayout>
     );
 }

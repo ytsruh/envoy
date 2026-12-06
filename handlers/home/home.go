@@ -7,7 +7,7 @@ import (
 
 func Show(r *web.Request) *web.Response {
 	if r.ExpectsJSON() {
-		return web.JSON(map[string]any{"message": "Envoy — store and manage environment variables across projects."})
+		return web.JSON(map[string]any{"message": "Envy — store and manage environment variables across projects."})
 	}
 
 	return inertia.Render("Home")

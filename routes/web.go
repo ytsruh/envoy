@@ -15,6 +15,7 @@ import (
 	"app/handlers/environmentimports"
 	"app/handlers/environments"
 	"app/handlers/home"
+	"app/handlers/profile"
 	"app/handlers/projects"
 	"app/handlers/registrations"
 	"app/handlers/sessions"
@@ -72,6 +73,10 @@ func Web(route *routing.Router, cfg *config.Config) {
 		route.Get("/settings/tokens", tokens.Index).Name("tokens.index")
 		route.Post("/settings/tokens", tokens.Store).Name("tokens.store")
 		route.Delete("/settings/tokens/{token}", tokens.Destroy).Name("tokens.destroy")
+
+		route.Get("/settings/profile", profile.Show).Name("profile.edit")
+		route.Put("/settings/profile", profile.Update).Name("profile.update")
+		route.Patch("/settings/profile", profile.Update)
 	})
 
 	route.Fallback(func(*web.Request) *web.Response {

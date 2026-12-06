@@ -17,5 +17,5 @@ func TestTheHomePageRenders(t *testing.T) {
 func TestTheHomePageServesJSON(t *testing.T) {
 	client := tests.New(t)
 
-	client.GetJSON("/").AssertOK().AssertJSONPath("message", "Envoy — store and manage environment variables across projects.")
+	client.GetJSON("/").AssertOK().AssertJSONPath("message", "Envy — store and manage environment variables across projects.")
 }
